@@ -4,6 +4,7 @@ export const CHECK_IN_M = 110;
 export const NEAR_M = 400;
 export const GPS_MAX_ACCURACY_M = 50;
 export const DRAW_RADIUS_M = 240;
+export const AREA_BONUS_XP = 200;
 
 export function distance(lat1, lng1, lat2, lng2) {
   const earth = 6371000;
@@ -18,6 +19,53 @@ export function distance(lat1, lng1, lat2, lng2) {
 export function cellCenter(key) {
   const [i, j] = key.split(":").map(Number);
   return [(i + 0.5) * CELL, (j + 0.5) * CELL];
+}
+
+export function cellKey(lat, lng) {
+  return `${Math.floor(lat / CELL)}:${Math.floor(lng / CELL)}`;
+}
+
+export function indexAreas(areas) {
+  const byCell = new Map();
+  for (const area of areas) {
+    for (const key of area.cells) {
+      if (!byCell.has(key)) byCell.set(key, area.id);
+    }
+  }
+  return byCell;
+}
+
+export function areaProgress(area, cells) {
+  let revealed = 0;
+  for (const key of area.cells) if (cells[key]) revealed += 1;
+  return revealed;
+}
+
+export function cityProgress(areas, cells) {
+  let total = 0;
+  let revealed = 0;
+  for (const area of areas) {
+    total += area.cells.length;
+    revealed += areaProgress(area, cells);
+  }
+  return { revealed, total };
+}
+
+export function collectAreaBonuses(areas, cells, awarded) {
+  const next = Array.isArray(awarded) ? awarded.slice() : [];
+  const have = new Set(next);
+  let xp = 0;
+  const completed = [];
+  for (const area of areas) {
+    const id = `area:${area.id}`;
+    if (have.has(id) || area.cells.length === 0) continue;
+    if (areaProgress(area, cells) < area.cells.length) continue;
+    next.push(id);
+    have.add(id);
+    xp += AREA_BONUS_XP;
+    completed.push(area.id);
+  }
+  return { awarded: next, xp, completed };
 }
 
 export function acceptFix(accuracy) {

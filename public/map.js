@@ -1,10 +1,14 @@
 import {
-  CELL,
   CHECK_IN_M,
   DRAW_RADIUS_M,
   acceptFix,
+  areaProgress,
   cellCenter,
+  cellKey,
+  cityProgress,
+  collectAreaBonuses,
   distance,
+  indexAreas,
   pathPoints,
   placeVisible,
   revealAt,
@@ -30,7 +34,7 @@ let fogCanvas = null;
 let watchId = null;
 let walking = false;
 let walkToken = 0;
-let fragmentTotals = new Map();
+let areaIndex = new Map();
 
 const state = loadState();
 
@@ -42,9 +46,10 @@ function loadState() {
       checked: saved.checked || {},
       xp: saved.xp || 0,
       here: Array.isArray(saved.here) ? saved.here : null,
+      awarded: Array.isArray(saved.awarded) ? saved.awarded : [],
     };
   } catch {
-    return { cells: {}, checked: {}, xp: 0, here: null };
+    return { cells: {}, checked: {}, xp: 0, here: null, awarded: [] };
   }
 }
 
@@ -62,44 +67,19 @@ function percent(part, total) {
   return `${Math.round((part / total) * 1000) / 10}%`;
 }
 
-function fragmentOf(lat, lng) {
-  return data.fragments.find(
-    (fragment) => lat >= fragment.south && lat < fragment.north && lng >= fragment.west && lng < fragment.east,
-  );
+function areaAt(lat, lng) {
+  const id = areaIndex.get(cellKey(lat, lng));
+  return data.areas.find((area) => area.id === id) || null;
 }
 
-function countFragmentCells(fragment) {
-  let total = 0;
-  const i0 = Math.floor(fragment.south / CELL);
-  const i1 = Math.floor((fragment.north - 0.0000001) / CELL);
-  const j0 = Math.floor(fragment.west / CELL);
-  const j1 = Math.floor((fragment.east - 0.0000001) / CELL);
-  for (let i = i0; i <= i1; i += 1) {
-    for (let j = j0; j <= j1; j += 1) {
-      const [lat, lng] = cellCenter(`${i}:${j}`);
-      if (lat >= fragment.south && lat < fragment.north && lng >= fragment.west && lng < fragment.east) total += 1;
-    }
-  }
-  return total;
-}
-
-function revealedIn(fragment) {
-  let count = 0;
-  for (const key of Object.keys(state.cells)) {
-    const [lat, lng] = cellCenter(key);
-    if (lat >= fragment.south && lat < fragment.north && lng >= fragment.west && lng < fragment.east) count += 1;
-  }
-  return count;
-}
-
-function cityTotals() {
-  let revealed = 0;
-  let total = 0;
-  for (const fragment of data.fragments) {
-    revealed += revealedIn(fragment);
-    total += fragmentTotals.get(fragment.id) || 0;
-  }
-  return { revealed, total };
+function grantAreaBonuses(announce) {
+  const bonus = collectAreaBonuses(data.areas, state.cells, state.awarded);
+  if (!bonus.xp) return;
+  state.awarded = bonus.awarded;
+  state.xp += bonus.xp;
+  if (!announce) return;
+  const area = data.areas.find((item) => item.id === bonus.completed.at(-1));
+  setStatus(t("areaComplete", { name: label(area) }));
 }
 
 function level() {
@@ -110,6 +90,7 @@ function badges() {
   const earned = [];
   if (Object.keys(state.checked).length > 0) earned.push(t("badgeFirst"));
   if (Object.keys(state.cells).length >= 20) earned.push(t("badgeFog"));
+  if (state.awarded.some((id) => id.startsWith("area:"))) earned.push(t("badgeArea"));
   return earned;
 }
 
@@ -119,12 +100,12 @@ function setStatus(message, isError = false) {
 }
 
 function renderStats() {
-  const city = cityTotals();
-  const here = fragmentOf(map.getCenter().lat, map.getCenter().lng);
+  const city = cityProgress(data.areas, state.cells);
+  const here = areaAt(map.getCenter().lat, map.getCenter().lng);
   const fragmentText = here
     ? t("fragmentProgress", {
         name: label(here),
-        percent: percent(revealedIn(here), fragmentTotals.get(here.id)),
+        percent: percent(areaProgress(here, state.cells), here.cells.length),
       })
     : "";
   statsEl.textContent = [t("cityProgress", { percent: percent(city.revealed, city.total) }), fragmentText, t("footprint", { n: Object.keys(state.cells).length })]
@@ -156,6 +137,7 @@ function visit(lat, lng) {
   state.here = [lat, lng];
   reveal(lat, lng);
   checkIn(lat, lng);
+  grantAreaBonuses(true);
   saveState();
   refreshMarkers();
   drawFog();
@@ -276,14 +258,16 @@ function escapeHtml(value) {
 }
 
 function showFragments() {
-  const items = data.fragments
-    .map((fragment) => {
-      const opened = revealedIn(fragment);
-      const total = fragmentTotals.get(fragment.id);
-      return `<li><strong>${escapeHtml(label(fragment))}</strong> ${percent(opened, total)}</li>`;
+  const blocks = data.districts
+    .map((district) => {
+      const items = data.areas
+        .filter((area) => area.districtId === district.id)
+        .map((area) => `<li><strong>${escapeHtml(label(area))}</strong> ${percent(areaProgress(area, state.cells), area.cells.length)}</li>`)
+        .join("");
+      return `<h3>${escapeHtml(label(district))}</h3><ul class="sheet-list">${items}</ul>`;
     })
     .join("");
-  openSheet(t("fragments"), t("brand"), `<ul class="sheet-list">${items}</ul>`);
+  openSheet(t("fragments"), t("brand"), `<p>${t("fragmentsHelp")}</p>${blocks}`);
 }
 
 function showPlaces() {
@@ -359,6 +343,7 @@ function showRanks() {
     state.checked = {};
     state.xp = 0;
     state.here = null;
+    state.awarded = [];
     saveState();
     refreshMarkers();
     drawFog();
@@ -374,6 +359,20 @@ function setupMap() {
     maxZoom: 19,
     attribution: "&copy; OpenStreetMap",
   }).addTo(map);
+  const areaColors = {
+    "central-western": "#2f6b4f",
+    "wan-chai": "#8a5a12",
+    eastern: "#1d4e89",
+    southern: "#6b3a4a",
+  };
+  for (const area of data.areas) {
+    L.rectangle([[area.south, area.west], [area.north, area.east]], {
+      color: areaColors[area.districtId] || "#2f6b4f",
+      weight: 1,
+      fillOpacity: 0.04,
+      interactive: false,
+    }).addTo(map);
+  }
   fogCanvas = document.createElement("canvas");
   fogCanvas.className = "fog-canvas";
   map.getPane("overlayPane").appendChild(fogCanvas);
@@ -415,7 +414,12 @@ window.addEventListener("localechange", () => {
   if (!sheet.hidden) sheet.hidden = true;
 });
 
-const response = await fetch("/places.json");
-data = await response.json();
-for (const fragment of data.fragments) fragmentTotals.set(fragment.id, countFragmentCells(fragment));
+const [placesResponse, areasResponse] = await Promise.all([fetch("/places.json"), fetch("/areas.json")]);
+const places = await placesResponse.json();
+const areas = await areasResponse.json();
+data = { ...places, ...areas };
+areaIndex = indexAreas(data.areas);
+const xpBeforeAreas = state.xp;
+grantAreaBonuses(false);
+if (state.xp !== xpBeforeAreas) saveState();
 setupMap();

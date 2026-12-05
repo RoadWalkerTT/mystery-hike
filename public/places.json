@@ -2,14 +2,6 @@
   "source": "OpenStreetMap",
   "license": "ODbL",
   "fetched": "2026-12-06",
-  "fragments": [
-    { "id": "central-western", "name": { "zh-Hant": "中西區", "en": "Central and Western" }, "south": 22.265, "north": 22.292, "west": 114.12, "east": 114.165 },
-    { "id": "wan-chai", "name": { "zh-Hant": "灣仔", "en": "Wan Chai" }, "south": 22.265, "north": 22.29, "west": 114.165, "east": 114.2 },
-    { "id": "yau-tsim-mong", "name": { "zh-Hant": "油尖旺", "en": "Yau Tsim Mong" }, "south": 22.29, "north": 22.32, "west": 114.16, "east": 114.18 },
-    { "id": "wong-tai-sin", "name": { "zh-Hant": "黃大仙", "en": "Wong Tai Sin" }, "south": 22.34, "north": 22.37, "west": 114.17, "east": 114.21 },
-    { "id": "tsuen-wan", "name": { "zh-Hant": "荃灣", "en": "Tsuen Wan" }, "south": 22.39, "north": 22.42, "west": 114.1, "east": 114.15 },
-    { "id": "sai-kung", "name": { "zh-Hant": "西貢", "en": "Sai Kung" }, "south": 22.32, "north": 22.36, "west": 114.2, "east": 114.25 }
-  ],
   "places": [
     { "id": "garden-road", "name": { "zh-Hant": "花園道", "en": "Garden Road" }, "kind": "attraction", "lat": 22.2776, "lng": 114.15896, "tip": { "zh-Hant": "示範提示：這段上坡很長，慢慢走，注意來回的車。", "en": "Sample tip: the climb is long. Take it slowly and watch for traffic." } },
     { "id": "victoria-peak", "name": { "zh-Hant": "扯旗山", "en": "Victoria Peak" }, "kind": "peak", "lat": 22.27604, "lng": 114.14546, "tip": { "zh-Hant": "示範提示：山頂風大，看維港前先站穩。", "en": "Sample tip: it is windy at the summit. Plant your feet before looking over the harbour." } },
