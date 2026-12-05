@@ -1,3 +1,4 @@
 data/sessions.json
 .DS_Store
 .vercel
+.env*
