@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-i18n-title="title">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>遠足歷險</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="bar">
+    <strong data-i18n="brand">遠足歷險</strong>
+    <span id="level"></span>
+    <div class="lang" role="group">
+      <button type="button" data-locale="zh-Hant">中文</button>
+      <button type="button" data-locale="en">EN</button>
+    </div>
+  </header>
+  <div id="map"></div>
+  <section class="dock">
+    <p id="stats"></p>
+    <p class="credit" data-i18n="mapCredit">地圖與地點 © OpenStreetMap 貢獻者</p>
+    <div class="actions">
+      <button type="button" class="primary" id="walk" data-i18n="walk">示範路線</button>
+      <button type="button" class="ghost" id="gps" data-i18n="gps">用我的 GPS</button>
+      <button type="button" class="ghost" id="open-fragments" data-i18n="fragments">城市碎片</button>
+      <button type="button" class="ghost" id="open-places" data-i18n="places">地點</button>
+      <button type="button" class="ghost" id="open-book" data-i18n="book">手冊</button>
+      <button type="button" class="ghost" id="open-ranks" data-i18n="ranks">排行</button>
+    </div>
+    <p class="status" id="status"></p>
+  </section>
+  <div class="sheet" id="sheet" hidden>
+    <section class="panel">
+      <p class="kicker" id="sheet-kicker"></p>
+      <h2 id="sheet-title"></h2>
+      <div id="sheet-body"></div>
+      <div class="actions">
+        <button type="button" class="primary" id="close-sheet" data-i18n="close">關閉</button>
+      </div>
+    </section>
+  </div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/i18n.js"></script>
+  <script type="module" src="/map.js"></script>
+</body>
+</html>

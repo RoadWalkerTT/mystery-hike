@@ -1,0 +1,32 @@
+{
+  "source": "OpenStreetMap",
+  "license": "ODbL",
+  "fetched": "2026-12-06",
+  "fragments": [
+    { "id": "central-western", "name": { "zh-Hant": "中西區", "en": "Central and Western" }, "south": 22.265, "north": 22.292, "west": 114.12, "east": 114.165 },
+    { "id": "wan-chai", "name": { "zh-Hant": "灣仔", "en": "Wan Chai" }, "south": 22.265, "north": 22.29, "west": 114.165, "east": 114.2 },
+    { "id": "yau-tsim-mong", "name": { "zh-Hant": "油尖旺", "en": "Yau Tsim Mong" }, "south": 22.29, "north": 22.32, "west": 114.16, "east": 114.18 },
+    { "id": "wong-tai-sin", "name": { "zh-Hant": "黃大仙", "en": "Wong Tai Sin" }, "south": 22.34, "north": 22.37, "west": 114.17, "east": 114.21 },
+    { "id": "tsuen-wan", "name": { "zh-Hant": "荃灣", "en": "Tsuen Wan" }, "south": 22.39, "north": 22.42, "west": 114.1, "east": 114.15 },
+    { "id": "sai-kung", "name": { "zh-Hant": "西貢", "en": "Sai Kung" }, "south": 22.32, "north": 22.36, "west": 114.2, "east": 114.25 }
+  ],
+  "places": [
+    { "id": "garden-road", "name": { "zh-Hant": "花園道", "en": "Garden Road" }, "kind": "attraction", "lat": 22.2776, "lng": 114.15896, "tip": { "zh-Hant": "示範提示：這段上坡很長，慢慢走，注意來回的車。", "en": "Sample tip: the climb is long. Take it slowly and watch for traffic." } },
+    { "id": "victoria-peak", "name": { "zh-Hant": "扯旗山", "en": "Victoria Peak" }, "kind": "peak", "lat": 22.27604, "lng": 114.14546, "tip": { "zh-Hant": "示範提示：山頂風大，看維港前先站穩。", "en": "Sample tip: it is windy at the summit. Plant your feet before looking over the harbour." } },
+    { "id": "high-west", "name": { "zh-Hant": "西高山", "en": "High West" }, "kind": "peak", "lat": 22.27217, "lng": 114.13629, "tip": { "zh-Hant": "示範提示：山徑比扯旗山更窄，天色差就折返。", "en": "Sample tip: the path is narrower than Victoria Peak. Turn back if the light is poor." } },
+    { "id": "lung-fu-shan", "name": { "zh-Hant": "龍虎山", "en": "Lung Fu Shan" }, "kind": "peak", "lat": 22.27983, "lng": 114.1351, "tip": { "zh-Hant": "示範提示：林木多，跟著已舖好的徑走。", "en": "Sample tip: the slope is wooded. Stay on the built path." } },
+    { "id": "jardines-lookout", "name": { "zh-Hant": "渣甸山", "en": "Jardine's Lookout" }, "kind": "peak", "lat": 22.26636, "lng": 114.19833, "tip": { "zh-Hant": "示範提示：望向跑馬地，午後的陽光會直射。", "en": "Sample tip: the view faces Happy Valley. Afternoon sun shines straight at you." } },
+    { "id": "signal-hill", "name": { "zh-Hant": "訊號山", "en": "Signal Hill" }, "kind": "peak", "lat": 22.29625, "lng": 114.17492, "tip": { "zh-Hant": "示範提示：小山就在尖沙咀，適合短走。", "en": "Sample tip: a small hill in Tsim Sha Tsui, good for a short walk." } },
+    { "id": "lion-rock", "name": { "zh-Hant": "獅子山", "en": "Lion Rock" }, "kind": "peak", "lat": 22.35301, "lng": 114.18717, "tip": { "zh-Hant": "示範提示：石級陡，下雨後的石頭會滑。", "en": "Sample tip: the steps are steep. The rock is slippery after rain." } },
+    { "id": "kowloon-peak", "name": { "zh-Hant": "飛鵝山", "en": "Kowloon Peak" }, "kind": "peak", "lat": 22.34064, "lng": 114.22334, "tip": { "zh-Hant": "示範提示：山頂沒有遮蔭，帶水。", "en": "Sample tip: the summit has little shade. Bring water." } },
+    { "id": "tai-mo-shan", "name": { "zh-Hant": "大帽山", "en": "Tai Mo Shan" }, "kind": "peak", "lat": 22.41012, "lng": 114.12459, "tip": { "zh-Hant": "示範提示：香港最高的山，山上會突然起霧。", "en": "Sample tip: Hong Kong's highest peak. Fog can arrive suddenly." } }
+  ],
+  "walk": [
+    [22.2828, 114.1582],
+    [22.2806, 114.1586],
+    [22.2776, 114.15896],
+    [22.2768, 114.1555],
+    [22.2762, 114.1505],
+    [22.27604, 114.14546]
+  ]
+}
