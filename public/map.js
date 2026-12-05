@@ -1,7 +1,16 @@
+import {
+  CELL,
+  CHECK_IN_M,
+  DRAW_RADIUS_M,
+  acceptFix,
+  cellCenter,
+  distance,
+  pathPoints,
+  placeVisible,
+  revealAt,
+} from "./explore.js";
+
 const { t } = window.i18n;
-const CELL = 0.0018;
-const REVEAL_M = 280;
-const CHECK_IN_M = 110;
 const SAVE_KEY = "hiking-adventure-demo";
 const SAMPLE_FRIENDS = [
   { id: "shan", xp: 420 },
@@ -32,9 +41,10 @@ function loadState() {
       cells: saved.cells || {},
       checked: saved.checked || {},
       xp: saved.xp || 0,
+      here: Array.isArray(saved.here) ? saved.here : null,
     };
   } catch {
-    return { cells: {}, checked: {}, xp: 0 };
+    return { cells: {}, checked: {}, xp: 0, here: null };
   }
 }
 
@@ -50,21 +60,6 @@ function label(item) {
 function percent(part, total) {
   if (!total) return "0%";
   return `${Math.round((part / total) * 1000) / 10}%`;
-}
-
-function distance(lat1, lng1, lat2, lng2) {
-  const r = 6371000;
-  const p1 = (lat1 * Math.PI) / 180;
-  const p2 = (lat2 * Math.PI) / 180;
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLng = ((lng2 - lng1) * Math.PI) / 180;
-  const a = Math.sin(dLat / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dLng / 2) ** 2;
-  return 2 * r * Math.asin(Math.sqrt(a));
-}
-
-function cellCenter(key) {
-  const [i, j] = key.split(":").map(Number);
-  return [(i + 0.5) * CELL, (j + 0.5) * CELL];
 }
 
 function fragmentOf(lat, lng) {
@@ -141,23 +136,7 @@ function renderStats() {
 }
 
 function reveal(lat, lng) {
-  const dLat = REVEAL_M / 111320;
-  const dLng = REVEAL_M / (111320 * Math.cos((lat * Math.PI) / 180));
-  const i0 = Math.floor((lat - dLat) / CELL);
-  const i1 = Math.floor((lat + dLat) / CELL);
-  const j0 = Math.floor((lng - dLng) / CELL);
-  const j1 = Math.floor((lng + dLng) / CELL);
-  let added = 0;
-  for (let i = i0; i <= i1; i += 1) {
-    for (let j = j0; j <= j1; j += 1) {
-      const key = `${i}:${j}`;
-      const [clat, clng] = cellCenter(key);
-      if (distance(lat, lng, clat, clng) > REVEAL_M) continue;
-      if (state.cells[key]) continue;
-      state.cells[key] = 1;
-      added += 1;
-    }
-  }
+  const added = revealAt(state.cells, lat, lng);
   if (added) state.xp += added * 2;
   return added;
 }
@@ -174,9 +153,11 @@ function checkIn(lat, lng) {
 }
 
 function visit(lat, lng) {
+  state.here = [lat, lng];
   reveal(lat, lng);
   checkIn(lat, lng);
   saveState();
+  refreshMarkers();
   drawFog();
   renderStats();
 }
@@ -196,11 +177,15 @@ function drawFog() {
   ctx.fillStyle = "rgba(12, 24, 18, 0.78)";
   ctx.fillRect(0, 0, size.x, size.y);
   ctx.globalCompositeOperation = "destination-out";
+  ctx.fillStyle = "#000";
   for (const key of Object.keys(state.cells)) {
     const [lat, lng] = cellCenter(key);
-    const northWest = map.latLngToContainerPoint([lat + CELL / 2, lng - CELL / 2]);
-    const southEast = map.latLngToContainerPoint([lat - CELL / 2, lng + CELL / 2]);
-    ctx.fillRect(northWest.x - 1, northWest.y - 1, southEast.x - northWest.x + 2, southEast.y - northWest.y + 2);
+    const center = map.latLngToContainerPoint([lat, lng]);
+    const edge = map.latLngToContainerPoint([lat, lng + DRAW_RADIUS_M / (111320 * Math.cos((lat * Math.PI) / 180))]);
+    const radius = Math.max(8, Math.abs(edge.x - center.x));
+    ctx.beginPath();
+    ctx.arc(center.x, center.y, radius, 0, Math.PI * 2);
+    ctx.fill();
   }
   ctx.globalCompositeOperation = "source-over";
 }
@@ -208,6 +193,12 @@ function drawFog() {
 function refreshMarkers() {
   for (const place of data.places) {
     const marker = markers.get(place.id);
+    const visible = placeVisible(place, state);
+    if (!visible) {
+      if (map.hasLayer(marker)) map.removeLayer(marker);
+      continue;
+    }
+    if (!map.hasLayer(marker)) marker.addTo(map);
     const checked = Boolean(state.checked[place.id]);
     marker.setStyle({
       color: checked ? "#1f6b45" : "#a33b24",
@@ -218,33 +209,21 @@ function refreshMarkers() {
   }
 }
 
-function pathPoints(coords, stepM) {
-  const points = [];
-  for (let index = 0; index < coords.length - 1; index += 1) {
-    const [lat1, lng1] = coords[index];
-    const [lat2, lng2] = coords[index + 1];
-    const steps = Math.max(1, Math.ceil(distance(lat1, lng1, lat2, lng2) / stepM));
-    for (let step = 0; step < steps; step += 1) {
-      const blend = step / steps;
-      points.push([lat1 + (lat2 - lat1) * blend, lng1 + (lng2 - lng1) * blend]);
-    }
-  }
-  points.push(coords[coords.length - 1]);
-  return points;
-}
-
 async function sampleWalk() {
   if (walking) return;
   walking = true;
   const token = ++walkToken;
   renderStats();
-  const points = pathPoints(data.walk, 70);
+  const points = pathPoints(data.walk, 40);
   map.setView(points[0], 15);
-  for (const [lat, lng] of points) {
+  for (let index = 0; index < points.length; index += 1) {
     if (token !== walkToken) return;
+    const [lat, lng] = points[index];
     visit(lat, lng);
-    map.panTo([lat, lng], { animate: false });
-    await new Promise((resolve) => setTimeout(resolve, 280));
+    if (index % 2 === 0) {
+      map.panTo([lat, lng], { animate: false });
+      await new Promise((resolve) => setTimeout(resolve, 160));
+    }
   }
   walking = false;
   renderStats();
@@ -263,7 +242,11 @@ function toggleGps() {
   }
   watchId = navigator.geolocation.watchPosition(
     (position) => {
-      const { latitude, longitude } = position.coords;
+      const { latitude, longitude, accuracy } = position.coords;
+      if (!acceptFix(accuracy)) {
+        setStatus(t("gpsWeak", { n: Math.round(accuracy || 0) }));
+        return;
+      }
       visit(latitude, longitude);
       map.panTo([latitude, longitude]);
     },
@@ -306,8 +289,11 @@ function showFragments() {
 function showPlaces() {
   const items = data.places
     .map((place) => {
-      const checked = Boolean(state.checked[place.id]);
       const kind = place.kind === "peak" ? t("kindPeak") : t("kindAttraction");
+      if (!placeVisible(place, state)) {
+        return `<li><strong>${escapeHtml(label(place))}</strong> <span>${kind} · ${t("hidden")}</span></li>`;
+      }
+      const checked = Boolean(state.checked[place.id]);
       return `<li><button type="button" data-place="${place.id}">${escapeHtml(label(place))}</button> <span>${kind} · ${checked ? t("checked") : t("locked")}</span></li>`;
     })
     .join("");
@@ -372,6 +358,7 @@ function showRanks() {
     state.cells = {};
     state.checked = {};
     state.xp = 0;
+    state.here = null;
     saveState();
     refreshMarkers();
     drawFog();
@@ -397,7 +384,7 @@ function setupMap() {
       color: "#a33b24",
       fillColor: "#f6f1e4",
       fillOpacity: 0.95,
-    }).addTo(map);
+    });
     marker.on("click", () => {
       map.setView([place.lat, place.lng], 16);
       showBook();

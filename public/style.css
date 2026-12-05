@@ -77,6 +77,13 @@ h1, h2, h3, p { margin-top: 0; }
 .ghost { background: transparent; border: 1px solid var(--line); }
 .danger { background: transparent; color: var(--clay); border: 1px solid #e2b2a8; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+@media (max-width: 640px) {
+  .bar { padding: 0.55rem 0.7rem; }
+  .dock { padding: 0.55rem 0.7rem 0.7rem; }
+  .actions { flex-wrap: nowrap; overflow-x: auto; }
+  .actions button { flex: 0 0 auto; }
+  #stats, .credit { font-size: 0.85rem; }
+}
 
 .wrap { max-width: 920px; margin: 0 auto; padding: 1rem 1rem 3rem; }
 .clue-card, .panel, .card {
